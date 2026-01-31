@@ -63,25 +63,36 @@ class Investment:
         denom = abs(self.net_ev_entry) if abs(self.net_ev_entry) > 1e-9 else 1.0
         perf_factor = (current_net_ev - self.net_ev_entry) / denom
 
-        # --- 2. Zinsberechnung ---
-        interest_base = self.oblig * self.r_b
-        interest_perf = self.oblig * self.beta * perf_factor
+        # --- 2. Zinsberechnung (Recovery Logic) ---
+
+        # Hier wenden wir Ihre Logik an:
+        # 1) Perf < 0 & Oblig > Initial -> Base = Oblig (Schrumpfen)
+        # 2) Perf < 0 & Oblig < Initial -> Base = Oblig (Weiter schrumpfen)
+        # 3) Perf > 0 & Oblig > Initial -> Base = Oblig (Zinseszins Wachstum)
+        # 4) Perf > 0 & Oblig < Initial -> Base = Initial ("Turbo" Recovery)
+
+        if perf_factor > 0 and self.oblig < self.initial_value:
+            calc_base = self.initial_value
+        else:
+            calc_base = self.oblig
+
+        interest_base = calc_base * self.r_b
+        interest_perf = calc_base * self.beta * perf_factor
 
         waiver_quote = self.calculate_waiver_quote(r_max)
         interest_waiver = 0.0
 
         # Asymmetrie-Schutz: Waiver nur bei positiver Performance
         if perf_factor > 0:
-            interest_waiver = self.oblig * self.beta * waiver_quote * perf_factor
+            interest_waiver = calc_base * self.beta * waiver_quote * perf_factor
 
         total_interest = interest_base + interest_perf + interest_waiver
 
-        # Zinsen addieren
+        # Zinsen addieren (kann negativ sein -> Oblig sinkt)
         temp_oblig_raw = max(self.oblig + total_interest, 0.0)
 
         # --- KORREKTUR: "Phantom-Schulden" verhindern ---
         # Die Schuld darf NIEMALS höher sein als das, was wir maximal noch auszahlen würden.
-        # Wenn Zinsen die Schuld über den Cap treiben, werden sie hier gekappt.
         temp_oblig = min(temp_oblig_raw, remaining_cap_room)
 
         # --- 3. Payout Logik ---
@@ -91,7 +102,7 @@ class Investment:
         actual_payout = 0.0
 
         if is_called:
-            # Bei Call zahlen wir alles was noch in den Cap passt (temp_oblig ist schon gekappt)
+            # Bei Call zahlen wir alles was noch in den Cap passt
             actual_payout = remaining_cap_room
 
         elif is_mature:
