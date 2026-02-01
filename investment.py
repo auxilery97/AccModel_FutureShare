@@ -14,19 +14,14 @@ class Investment:
         self.is_active = False
         self.payout_cumulative = 0.0
 
-        # --- FIX: Duration muss int sein ---
         try:
             self.duration = int(duration)
         except:
-            self.duration = 10  # Fallback falls Datenmüll
+            self.duration = 10
 
         self.maturity_date = self.investment_date + pd.DateOffset(years=self.duration)
-
-        # Call Date: Optionales Datum für vorzeitigen Buyout
         self.call_date = pd.to_datetime(call_date) if call_date else None
 
-        # Cap Berechnung: Investment * (1/Beta)
-        # Schutz vor Division durch Null
         if abs(self.beta) > 1e-9:
             self.cap_amount = self.initial_value * (1.0 / self.beta)
         else:
@@ -50,27 +45,21 @@ class Investment:
         return max(0.0, min(1.0, quote))
 
     def update(self, period_date, current_gross_ev, total_oblig_prev, r_max, payout_budget):
+        # Wenn der Investor tot ist (Totalverlust oder Cap erreicht), machen wir nichts mehr.
         if not self.is_active: return
 
-        # --- 0. WICHTIG: Cap-Raum berechnen ---
-        # Wie viel darf dieser Investor INSGESAMT noch bekommen?
         remaining_cap_room = max(0.0, self.cap_amount - self.payout_cumulative)
 
-        # --- 1. Performance Berechnung ---
+        # 1. Performance
         current_net_ev = current_gross_ev - total_oblig_prev
-
-        # Denominator Logic (Absolutwert gegen Sign-Flip)
         denom = abs(self.net_ev_entry) if abs(self.net_ev_entry) > 1e-9 else 1.0
         perf_factor = (current_net_ev - self.net_ev_entry) / denom
 
-        # --- 2. Zinsberechnung (Recovery Logic) ---
+        # 2. Zinsberechnung (Ihre 4-Fälle-Logik)
 
-        # Hier wenden wir Ihre Logik an:
-        # 1) Perf < 0 & Oblig > Initial -> Base = Oblig (Schrumpfen)
-        # 2) Perf < 0 & Oblig < Initial -> Base = Oblig (Weiter schrumpfen)
-        # 3) Perf > 0 & Oblig > Initial -> Base = Oblig (Zinseszins Wachstum)
-        # 4) Perf > 0 & Oblig < Initial -> Base = Initial ("Turbo" Recovery)
-
+        # Fallunterscheidung für die Basis:
+        # Nur wenn wir noch "am Leben" sind (oblig > 0) UND es bergauf geht,
+        # nutzen wir den Initial Value als Turbo.
         if perf_factor > 0 and self.oblig < self.initial_value:
             calc_base = self.initial_value
         else:
@@ -81,46 +70,44 @@ class Investment:
 
         waiver_quote = self.calculate_waiver_quote(r_max)
         interest_waiver = 0.0
-
-        # Asymmetrie-Schutz: Waiver nur bei positiver Performance
         if perf_factor > 0:
             interest_waiver = calc_base * self.beta * waiver_quote * perf_factor
 
         total_interest = interest_base + interest_perf + interest_waiver
 
-        # Zinsen addieren (kann negativ sein -> Oblig sinkt)
+        # Neue Schuld berechnen (kann sinken!)
         temp_oblig_raw = max(self.oblig + total_interest, 0.0)
-
-        # --- KORREKTUR: "Phantom-Schulden" verhindern ---
-        # Die Schuld darf NIEMALS höher sein als das, was wir maximal noch auszahlen würden.
         temp_oblig = min(temp_oblig_raw, remaining_cap_room)
 
-        # --- 3. Payout Logik ---
+        # 3. Payout
         is_mature = period_date >= self.maturity_date
         is_called = (self.call_date is not None) and (period_date == self.call_date)
-
         actual_payout = 0.0
 
         if is_called:
-            # Bei Call zahlen wir alles was noch in den Cap passt
             actual_payout = remaining_cap_room
-
         elif is_mature:
-            # Payout ist limitiert durch Budget und die (bereits gekappte) Schuld
             actual_payout = min(temp_oblig, payout_budget)
 
-        else:
-            actual_payout = 0.0
-
-        # --- 4. Abschluss ---
+        # 4. Abschluss & DEATH LINE CHECK
         new_oblig = temp_oblig - actual_payout
 
-        # Wenn Cap voll ist -> Oblig weg
+        # Check A: Cap voll? -> Raus.
         if (self.payout_cumulative + actual_payout) >= (self.cap_amount - 0.01):
             new_oblig = 0.0
+            self.is_active = False  # Erfolgreicher Exit
 
+        # Check B: Vorzeitiger Call? -> Raus.
         if is_called:
             new_oblig = 0.0
+            self.is_active = False  # Erfolgreicher Exit
+
+        # Check C: TOTALVERLUST? -> Raus!
+        # Wenn die Schuld auf 0 sinkt (durch Verluste), ist der Investor erledigt.
+        # Er kann nicht wiederkommen.
+        if new_oblig <= 1e-2:  # Toleranzschwelle (1 Cent)
+            new_oblig = 0.0
+            self.is_active = False  # Totalverlust (oder Restauszahlung war final)
 
         self.payout_cumulative += actual_payout
         self.oblig = new_oblig
@@ -137,7 +124,8 @@ class Investment:
             'Oblig_End': new_oblig,
             'Is_Mature': is_mature,
             'Is_Called': is_called,
-            'Cap_Amount': self.cap_amount
+            'Cap_Amount': self.cap_amount,
+            'Status': 'Active' if self.is_active else 'Exited/Lost'
         }
 
         self.history.append(record)

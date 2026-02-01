@@ -14,7 +14,7 @@ BETA_LABOUR = 0.2
 
 # Payout Ratios (Dienen als "Topf" für die Auszahlung an fällige Investoren)
 PAYOUT_RATIO_CAPITAL = 0.2
-PAYOUT_RATIO_LABOUR = 0.2
+PAYOUT_RATIO_LABOUR = 0.0
 
 if __name__ == "__main__":
     # Daten laden
