@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Debt &mdash; Kurzversion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #fafaf8;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #1a6b4e;
+    --accent-light: #e8f5ee;
+    --accent2: #c4713b;
+    --accent2-light: #fdf0e6;
+    --border: #e0ddd8;
+    --card-bg: #ffffff;
+    --dark-bg: #1a2332;
+    --red: #c0392b;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+    --radius: 10px;
+    --gap: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y mandatory; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .slide {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px;
+    scroll-snap-align: start;
+    position: relative;
+  }
+
+  .narrow { max-width: 1000px; margin: 0 auto; width: 100%; }
+
+  h1 { font-size: 3.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 20px; }
+  h2 { font-size: 2.2rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 12px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+
+  .label {
+    font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--accent); margin-bottom: 10px;
+  }
+
+  .sub { font-size: 1.15rem; color: var(--muted); max-width: 680px; line-height: 1.55; }
+  .page { position: absolute; bottom: 24px; right: 80px; font-size: 0.7rem; color: #ccc; font-variant-numeric: tabular-nums; }
+
+  /* Cover */
+  .cover { background: var(--dark-bg); color: #e8e6e1; }
+  .cover h1 { color: #fff; font-size: 4rem; }
+  .cover .sub { color: #8090a0; }
+  .cover .label { color: #4ecb8d; }
+  .cover-meta { margin-top: 48px; font-size: 0.85rem; color: #667788; }
+  .cover-meta strong { color: #4ecb8d; }
+
+  /* Cards */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: 24px; }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card + .card { margin-top: var(--gap); }
+  .card p { font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
+  .card-g { border-left: 4px solid var(--accent); border-color: var(--border); border-left-color: var(--accent); }
+  .card-o { border-left: 4px solid var(--accent2); border-color: var(--border); border-left-color: var(--accent2); }
+  .card-b { border-left: 4px solid #2980b9; border-color: var(--border); border-left-color: #2980b9; }
+  .card-dark {
+    background: var(--dark-bg); border: none; color: #ccc;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+  .card-dark h3 { color: #4ecb8d; }
+  .card-dark p { color: #8899aa; line-height: 1.55; }
+
+  /* Highlight */
+  .hi {
+    background: var(--accent-light); border: 1px solid #b8dfc9;
+    border-radius: var(--radius); padding: 20px 24px;
+  }
+  .hi h3 { color: var(--accent); }
+  .hi p { font-size: 0.88rem; line-height: 1.55; }
+  .hi-o { background: var(--accent2-light); border-color: #e8cdb5; }
+  .hi-o h3 { color: var(--accent2); }
+
+  /* Sidenote */
+  .sidenote {
+    padding: 12px 16px; background: #f7f6f3; border-left: 3px solid var(--border);
+    border-radius: 4px; font-size: 0.8rem; color: var(--muted); line-height: 1.55;
+  }
+  .sidenote strong { color: var(--text); }
+
+  /* Table */
+  .ctable { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 20px; }
+  .ctable th {
+    text-align: left; padding: 12px 14px; font-size: 0.7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    border-bottom: 2px solid var(--border); background: #f9f9f7;
+  }
+  .ctable td { padding: 10px 14px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .ctable tr:last-child td { border-bottom: none; }
+  .ctable .hl { background: var(--accent-light); font-weight: 500; }
+  .ctable th.hl { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
+  .ctable tbody tr:hover { background: #fafaf5; }
+  .y { color: #27ae60; font-weight: 700; }
+  .n { color: #c0392b; font-weight: 700; }
+
+  /* Two col */
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 28px; }
+
+  /* Formula */
+  .fm {
+    background: #f7f6f3; border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px 24px; margin: 12px 0; text-align: center;
+    font-family: Georgia, 'Times New Roman', serif; font-size: 1rem;
+  }
+  .fm small { font-family: 'Inter', sans-serif; font-size: 0.7rem; color: var(--muted); display: block; margin-top: 6px; }
+
+  /* Inner table */
+  .inner-table { width: 100%; font-size: 0.85rem; }
+  .inner-table td { padding: 8px 0; }
+  .inner-table tr + tr { border-top: 1px solid #eee; }
+  .inner-table .lbl { font-weight: 600; white-space: nowrap; padding-right: 12px; }
+  .inner-table .val { color: var(--muted); }
+
+  .inner-table-dark { width: 100%; font-size: 0.82rem; color: #aabbcc; }
+  .inner-table-dark td { padding: 7px 0; }
+  .inner-table-dark tr + tr { border-top: 1px solid #3a4454; }
+  .inner-table-dark .lbl { font-weight: 600; padding-right: 10px; }
+
+  /* Gap visual */
+  .gap { display: flex; gap: 0; margin: 28px 0; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-md); }
+  .gap-side { flex: 1; padding: 24px 22px; }
+  .gap-l { background: #f0f4f8; }
+  .gap-r { background: #fef9f3; }
+  .gap-c {
+    width: 56px; background: linear-gradient(135deg, #e74c3c14, #e74c3c08);
+    display: flex; align-items: center; justify-content: center;
+    border-left: 2px dashed #e74c3c33; border-right: 2px dashed #e74c3c33;
+  }
+  .gap-c span { font-size: 0.62rem; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: 0.1em; writing-mode: vertical-rl; }
+  .gap-side h3 { font-size: 0.88rem; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid; }
+  .gap-l h3 { border-color: #3498db; color: #2471a3; }
+  .gap-r h3 { border-color: var(--accent2); color: var(--accent2); }
+  .gi { font-size: 0.82rem; margin-bottom: 7px; padding-left: 14px; position: relative; color: var(--text); }
+  .gi::before { content: '\2022'; position: absolute; left: 0; color: var(--muted); }
+
+  /* Divider */
+  .div-slide { background: var(--dark-bg); color: #fff; text-align: center; }
+  .div-slide .sub { color: #8090a0; margin: 0 auto; text-align: center; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 16px; font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .b-g { background: #d5f5e3; color: #1a7a42; }
+  .b-o { background: #fdebd0; color: #a0522d; }
+  .b-b { background: #d6eaf8; color: #21618c; }
+
+  /* Spacing */
+  .mt-0 { margin-top: 0; }
+  .mt-sm { margin-top: 12px; }
+  .mt-md { margin-top: var(--gap); }
+
+  @media (max-width: 900px) {
+    .slide { padding: 36px 24px; }
+    h1 { font-size: 2.4rem; }
+    h2 { font-size: 1.7rem; }
+    .grid2, .col2 { grid-template-columns: 1fr; }
+    .gap { flex-direction: column; }
+    .gap-c { width: auto; height: 40px; writing-mode: horizontal-tb; border-left: none; border-right: none; border-top: 2px dashed #e74c3c33; border-bottom: 2px dashed #e74c3c33; }
+    .gap-c span { writing-mode: horizontal-tb; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- SLIDE 1: COVER                                                -->
+<!-- ============================================================ -->
+<section class="slide cover">
+  <div class="narrow">
+    <p class="label">Ein finanzielles Blueprint f&uuml;r Verantwortungseigentum</p>
+    <h1>Dynamic Debt</h1>
+    <p class="sub">
+      Selbstkorrigierende Verbindlichkeiten, gecappte Renditen<br>
+      und Arbeit als echtes Investment &mdash; in einem Instrument.
+    </p>
+    <div class="cover-meta">
+      <strong>pack&amp;satt UG (haftungsbeschr&auml;nkt)</strong> &nbsp;&middot;&nbsp; Stefan Soffner &nbsp;&middot;&nbsp; M&auml;rz 2026
+    </div>
+  </div>
+  <span class="page" style="color:#556;">1 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 2: PROBLEM & IDEE                                       -->
+<!-- ============================================================ -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Problem &amp; Idee</p>
+    <h2>VE braucht ein neues Finanzinstrument</h2>
+
+    <div class="gap">
+      <div class="gap-side gap-l">
+        <h3>Konventionelles Financing</h3>
+        <div class="gi">Unbegrenzter Equity-Upside (10x+ erwartet)</div>
+        <div class="gi">Kontrolle &uuml;ber Board &amp; Liquidation Preferences</div>
+        <div class="gi">Fixe Schulden &mdash; egal wie es der Firma geht</div>
+        <div class="gi">Arbeit = Kosten, kein Investment</div>
+      </div>
+      <div class="gap-c"><span>L&Uuml;CKE</span></div>
+      <div class="gap-side gap-r">
+        <h3>Verantwortungseigentum</h3>
+        <div class="gi">Kein Equity-Verkauf (Verm&ouml;gensbindung)</div>
+        <div class="gi">Selbstverwaltung, keine externe Kontrolle</div>
+        <div class="gi">Risikoad&auml;quate, aber gedeckelte Renditen</div>
+        <div class="gi">Purpose &gt; Gewinnentnahme</div>
+      </div>
+    </div>
+
+    <div class="hi">
+      <h3>Dynamic Debt schlie&szlig;t diese L&uuml;cke</h3>
+      <p>
+        Schulden, die mit der Firmenperformance atmen. Gecappte Renditen auf Startup-Niveau (3&ndash;5x).
+        Arbeit und Kapital im <strong>selben Instrument</strong>. Keine Eigentumsabgabe. Keine Insolvenz durch Investorenschulden.
+      </p>
+    </div>
+  </div>
+  <span class="page">2 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 3: BEWERTUNG & SELBSTKORREKTUR                          -->
+<!-- ============================================================ -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Grundmechanik</p>
+    <h2>Substanzwert &amp; selbstkorrigierende Schulden</h2>
+
+    <div class="col2">
+      <div>
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Gross EV &mdash; was ist da?</h3>
+          <div class="fm">
+            Gross EV = Basiswert + &Sigma;Kapital + &Sigma;Arbeit + &Sigma;HOCF
+            <small>Keine Multiplikatoren. Verluste mindern den Wert 1:1.</small>
+          </div>
+        </div>
+
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Net EV &mdash; was geh&ouml;rt dem Purpose?</h3>
+          <div class="fm">
+            Net EV = Gross EV &minus; Verbindlichkeiten
+            <small>Assets &minus; Liabilities = Capital</small>
+          </div>
+          <p class="mt-sm">
+            Der Net EV ist die <strong>einzige Steuerungsgr&ouml;&szlig;e</strong>:
+            Performance-Faktor, Zinsh&ouml;he, Einstiegsbewertung &mdash; alles leitet sich daraus ab.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card card-dark">
+          <h3>Klassisch: fixe Schuld</h3>
+          <div class="fm" style="background:#2a3444; border-color:#3a4454; color:#aaa;">
+            Schuld<sub>t</sub> = Kapital + fixer Zins
+            <small style="color:#667;">Krise &rarr; Insolvenzrisiko</small>
+          </div>
+        </div>
+
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Dynamic Debt: Selbstkorrektur</h3>
+          <div class="fm">
+            Schuld<sub>t</sub> = Schuld<sub>t&minus;1</sub> + Zins(Perf<sub>t</sub>)
+            <small>Perf &gt; 0 &rarr; Schuld steigt &nbsp;|&nbsp; Perf &lt; 0 &rarr; Schuld sinkt</small>
+          </div>
+        </div>
+
+        <div class="hi mt-md">
+          <h3>Keine &Uuml;berschuldung m&ouml;glich</h3>
+          <p>
+            Verbindlichkeiten schrumpfen automatisch mit dem Net EV.
+            Im Extremfall: Schuld &rarr; 0 = Totalverlust f&uuml;r den Investor, <strong>nicht f&uuml;r die Firma</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="page">3 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 4: EINSTIEG & PERFORMANCE-HEBEL                         -->
+<!-- ============================================================ -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Kernmechanik</p>
+    <h2>Einstiegsbewertung &amp; Performance-Hebel</h2>
+    <p class="sub">
+      Fr&uuml;her rein = mehr Risiko = mehr Upside. Automatisch, ohne Verhandlung.
+    </p>
+
+    <div class="col2">
+      <div>
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Individueller Entry-Net-EV</h3>
+          <div class="fm">
+            Net EV<sub>entry</sub> = Gross EV &minus; &Sigma; Obligations<sub>bestehend</sub> &minus; Investment<sub>neu</sub>
+          </div>
+          <h3 style="color:var(--accent); margin-top:14px;">Performance-Faktor</h3>
+          <div class="fm">
+            Perf<sub>t</sub> = (Net EV<sub>aktuell</sub> &minus; Net EV<sub>entry</sub>) / Net EV<sub>entry</sub>
+            <small>Jeder Investor hat seinen eigenen Hebel &mdash; gleiche Firma, anderer Startpunkt</small>
+          </div>
+        </div>
+
+        <div class="hi hi-o mt-md">
+          <h3>Multi-Investor-Zyklus gel&ouml;st</h3>
+          <p>
+            Neue Obligations erh&ouml;hen den Gross EV, dr&uuml;cken aber den Entry-Net-EV f&uuml;r sp&auml;tere Investoren.
+            Fr&uuml;here profitieren sogar &mdash; <strong>keine Verw&auml;sserung, keine Blockade</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card card-dark">
+          <h3>Beispiel: Drei Investoren, ein Unternehmen</h3>
+          <table class="inner-table-dark" style="margin-top:8px;">
+            <tr>
+              <td class="lbl" style="color:#4ecb8d;">Investor A</td>
+              <td>Jahr 1 &middot; Net EV = &minus;50k</td>
+              <td style="color:#4ecb8d; font-weight:700; text-align:right;">Max. Hebel</td>
+            </tr>
+            <tr>
+              <td class="lbl" style="color:#f39c12;">Investor B</td>
+              <td>Jahr 3 &middot; Net EV = 200k</td>
+              <td style="color:#f39c12; text-align:right;">Mittel</td>
+            </tr>
+            <tr>
+              <td class="lbl" style="color:#8899aa;">Investor C</td>
+              <td>Jahr 6 &middot; Net EV = 800k</td>
+              <td style="color:#8899aa; text-align:right;">Gering</td>
+            </tr>
+          </table>
+          <p style="margin-top:14px; font-size:0.8rem; color:#667788;">
+            Bei Net EV = 1.5M sp&auml;ter: A sieht 3100% Strecke, C nur 88%.
+            <strong style="color:#4ecb8d;">Gleiche Konditionen &mdash; das Timing macht den Unterschied.</strong>
+          </p>
+        </div>
+
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Auch f&uuml;r Arbeit</h3>
+          <p>
+            Kapital- und Arbeitsinvestoren bekommen <strong>identische Bedingungen</strong>.
+            Wer in Jahr 1 f&uuml;r 60k Marktwert arbeitet, hat denselben Anspruch
+            wie ein Kapitalinvestor, der 60k einzahlt &mdash; gleicher Hebel, gleiches Risiko.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="page">4 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 5: ZINS, CAP & AUSSCHÜTTUNG                             -->
+<!-- ============================================================ -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Rendite &amp; Aussch&uuml;ttung</p>
+    <h2>Zins, Cap &amp; Payout</h2>
+
+    <div class="col2">
+      <div>
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Performance-Zins</h3>
+          <table class="inner-table" style="margin-top:8px;">
+            <tr>
+              <td class="lbl">Basiszins r<sub>b</sub></td>
+              <td class="val">Garantiert, immer positiv</td>
+            </tr>
+            <tr>
+              <td class="lbl">Performance &beta;</td>
+              <td class="val">Proportional zum Net-EV-Wachstum. Auch negativ.</td>
+            </tr>
+            <tr>
+              <td class="lbl">Waiver-Bonus</td>
+              <td class="val">Aufschlag f&uuml;r Verzicht auf Basiszins</td>
+            </tr>
+          </table>
+          <div class="fm" style="margin-top:14px;">
+            Zins<sub>t</sub> = Basis &times; r<sub>b</sub> + Basis &times; &beta; &times; Perf<sub>t</sub> + Waiver
+            <small>Gesamtzins kann negativ werden &rarr; Schuld schrumpft</small>
+          </div>
+        </div>
+
+        <div class="card card-o">
+          <h3>Cap: Gedeckelte Rendite</h3>
+          <p>
+            Max. R&uuml;ckfluss = Investment &times; 1/&beta;.
+            Bei &beta; = 0.2: <strong>5x Cap</strong>.
+            Investor erreicht Cap &rarr; raus. Restwert bleibt beim Purpose.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card card-o">
+          <h3>Trade-off: Aussch&uuml;tten oder Verzinsen</h3>
+          <p>
+            Nicht ausgezahlte Obligations werden <strong>exponentiell weiterverzinst</strong>:
+          </p>
+          <table class="inner-table" style="margin-top:10px;">
+            <tr>
+              <td class="lbl" style="color:var(--accent);">Hohe Payout-Ratio</td>
+              <td class="val">Schulden fr&uuml;h bedient &rarr; weniger Zinseszins &rarr; Firma schneller frei</td>
+            </tr>
+            <tr>
+              <td class="lbl" style="color:var(--red);">Niedrige Payout-Ratio</td>
+              <td class="val">Mehr Liquidit&auml;t &rarr; Obligations wachsen exponentiell &rarr; Cap fr&uuml;her erreicht</td>
+            </tr>
+          </table>
+          <p class="mt-sm" style="font-size:0.82rem; color:var(--muted);">
+            <strong style="color:var(--text);">Variable Payout-Ratios</strong> sind kein Freibrief &mdash;
+            beides hat Konsequenzen. Es gibt keine kostenlose Option.
+          </p>
+        </div>
+
+        <div class="hi mt-md">
+          <h3>Doppeltes Sicherheitsnetz</h3>
+          <p>
+            Die Firma zahlt <strong>nie mehr aus als sie einnimmt</strong> (HOCF-Bindung).
+            Und kein Investor erh&auml;lt <strong>mehr als den Cap</strong> (Entnahme-Obergrenze).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="page">5 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 6: VERGLEICH — FK vs EK vs DD                           -->
+<!-- ============================================================ -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Einordnung</p>
+    <h2>Fremdkapital vs. Eigenkapital vs. Dynamic Debt</h2>
+
+    <table class="ctable">
+      <thead>
+        <tr>
+          <th style="width:24%;">Eigenschaft</th>
+          <th>Fremdkapital</th>
+          <th>Eigenkapital</th>
+          <th class="hl">Dynamic Debt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:600;">Rendite-Profil</td>
+          <td>Fix (Zins), kein Upside</td>
+          <td>Unbegrenzt (Dividende + Exit)</td>
+          <td class="hl">Performance-basiert, gedeckelt (3&ndash;5x)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Verlustbeteiligung</td>
+          <td><span class="n">&times;</span> Forderung bleibt</td>
+          <td><span class="y">&checkmark;</span> Voll (bis Totalverlust)</td>
+          <td class="hl"><span class="y">&checkmark;</span> Schuld schrumpft automatisch</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Bilanzgesundheit</td>
+          <td><span class="n">&times;</span> Fixe Last, Insolvenzrisiko</td>
+          <td><span class="y">&checkmark;</span> Kein R&uuml;ckzahlungsdruck</td>
+          <td class="hl"><span class="y">&checkmark;</span> Selbstkorrektur, keine &Uuml;berschuldung</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Steuerl. Abzugsf&auml;higkeit</td>
+          <td><span class="y">&checkmark;</span> Zinsen abzugsf&auml;hig</td>
+          <td><span class="n">&times;</span> Dividenden nicht</td>
+          <td class="hl"><span class="y">&checkmark;</span> Genussrecht-Zinsen*</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Kontrolle / Governance</td>
+          <td><span class="y">&checkmark;</span> Keine Mitsprache</td>
+          <td><span class="n">&times;</span> Board, Stimmrechte</td>
+          <td class="hl"><span class="y">&checkmark;</span> Volle Selbstverwaltung</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">VE-kompatibel</td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span> Kein Upside</td>
+          <td><span class="n">&times;</span> Verm&ouml;gensbindung verletzt</td>
+          <td class="hl"><span class="y">&checkmark;</span> Voll kompatibel</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Fr&uuml;hphasen-Rendite</td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="y">&checkmark;</span> 10x+</td>
+          <td class="hl"><span class="y">&checkmark;</span> Einstiegshebel + Perf.-Zins</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Arbeit als Investment</td>
+          <td><span class="n">&times;</span></td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span> VSOP</td>
+          <td class="hl"><span class="y">&checkmark;</span> Identisches Instrument</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:12px; font-size:0.75rem; color:var(--muted);">
+      * Bei Ausgestaltung als Genussrecht mit Verlustbeteiligung gem. &sect;8(3) KStG. Steuerliche Beratung im Einzelfall erforderlich.
+    </div>
+  </div>
+  <span class="page">6 / 7</span>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 7: CLOSING                                              -->
+<!-- ============================================================ -->
+<section class="slide div-slide">
+  <div class="narrow" style="text-align:left;">
+    <p class="label" style="color:#4ecb8d;">Zusammenfassung</p>
+    <h2 style="font-size:2.4rem; color:#fff; max-width:800px;">
+      Dynamic Debt liefert die Finanz-Mechanik.<br>
+      Verantwortungseigentum liefert die Governance.<br>
+      <span style="color:#4ecb8d;">Zusammen: ein vollst&auml;ndiges System.</span>
+    </h2>
+
+    <div class="grid2" style="max-width:820px; margin-top:36px;">
+      <div>
+        <h3 style="color:#4ecb8d; margin-bottom:14px;">Was heute existiert</h3>
+        <div style="font-size:0.88rem; color:#aabbcc; line-height:2;">
+          <span class="y">&checkmark;</span>&nbsp; Vollst&auml;ndige Simulations-Engine (Python)<br>
+          <span class="y">&checkmark;</span>&nbsp; Excel-konfigurierbare Szenarien<br>
+          <span class="y">&checkmark;</span>&nbsp; Multi-Investor-Lifecycle<br>
+          <span class="y">&checkmark;</span>&nbsp; Formale mathematische Dokumentation<br>
+          <span class="y">&checkmark;</span>&nbsp; Getestete Fairness-Mechanik
+        </div>
+      </div>
+      <div>
+        <h3 style="color:#4ecb8d; margin-bottom:14px;">N&auml;chste Schritte</h3>
+        <div style="font-size:0.88rem; color:#aabbcc; line-height:1.6;">
+          <div style="margin-bottom:12px;"><span class="b-o badge">Legal</span>&nbsp; Muster-Genussrechtsvertrag (&sect;8(3) KStG-konform)</div>
+          <div style="margin-bottom:12px;"><span class="b-b badge">Modell</span>&nbsp; Multi-Szenario-Analyse, IRR/MOIC-Output</div>
+          <div style="margin-bottom:12px;"><span class="b-g badge">Governance</span>&nbsp; Integration mit Veto-Share-Rahmenwerk</div>
+          <div><span class="b-o badge">Pilot</span>&nbsp; Test mit 1&ndash;2 VE-Unternehmen</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:56px; color:#556677; font-size:0.85rem;">
+      Stefan Soffner &nbsp;&middot;&nbsp; M&auml;rz 2026
+    </div>
+  </div>
+  <span class="page" style="color:#445;">7 / 7</span>
+</section>
+
+</body>
+</html>

@@ -3,7 +3,8 @@ import numpy as np
 
 
 class Investment:
-    def __init__(self, id, value, r_b, investment_date, beta, duration=10, call_date=None):
+    def __init__(self, id, value, r_b, investment_date, beta,
+                 duration=10, call_date=None, entry_discount=0):
         self.id = id
         self.initial_value = float(value)
         self.r_b = float(r_b)
@@ -13,6 +14,9 @@ class Investment:
         self.net_ev_entry = 0.0
         self.is_active = False
         self.payout_cumulative = 0.0
+
+        # NEU: Individueller Rabatt
+        self.entry_discount = float(entry_discount)
 
         try:
             self.duration = int(duration)
@@ -51,8 +55,9 @@ class Investment:
         remaining_cap_room = max(0.0, self.cap_amount - self.payout_cumulative)
 
         # 1. Performance
+        floor = 100_000
         current_net_ev = current_gross_ev - total_oblig_prev
-        denom = abs(self.net_ev_entry) if abs(self.net_ev_entry) > 1e-9 else 1.0
+        denom = max(self.net_ev_entry, floor)
         perf_factor = (current_net_ev - self.net_ev_entry) / denom
 
         # 2. Zinsberechnung (Ihre 4-Fälle-Logik)

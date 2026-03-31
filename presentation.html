@@ -1,0 +1,537 @@
+claude<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Debt &mdash; Blueprint f&uuml;r Verantwortungseigentum</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #fafaf8;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #1a6b4e;
+    --accent-light: #e8f5ee;
+    --accent2: #c4713b;
+    --accent2-light: #fdf0e6;
+    --border: #e0ddd8;
+    --card-bg: #ffffff;
+    --dark-bg: #1a2332;
+    --red: #c0392b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y mandatory; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .slide {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px;
+    scroll-snap-align: start;
+    position: relative;
+  }
+
+  .narrow { max-width: 1000px; margin: 0 auto; width: 100%; }
+
+  h1 { font-size: 3.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 20px; }
+  h2 { font-size: 2.2rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 16px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+
+  .label {
+    font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--accent); margin-bottom: 10px;
+  }
+
+  .sub { font-size: 1.2rem; color: var(--muted); max-width: 650px; line-height: 1.5; }
+  .page { position: absolute; bottom: 24px; right: 80px; font-size: 0.7rem; color: #ccc; }
+
+  /* Cover */
+  .cover { background: var(--dark-bg); color: #e8e6e1; }
+  .cover h1 { color: #fff; font-size: 4rem; }
+  .cover .sub { color: #8090a0; }
+  .cover .label { color: #4ecb8d; }
+  .cover-meta { margin-top: 48px; font-size: 0.85rem; color: #667788; }
+  .cover-meta strong { color: #4ecb8d; }
+
+  /* Cards */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 24px; }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px 22px;
+  }
+  .card p { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+  .card-g { border-left: 4px solid var(--accent); }
+  .card-o { border-left: 4px solid var(--accent2); }
+  .card-dark { background: var(--dark-bg); border: none; color: #ccc; }
+  .card-dark h3 { color: #4ecb8d; }
+  .card-dark p { color: #8899aa; }
+
+  .num { font-size: 1.8rem; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 6px; }
+
+  /* Highlight */
+  .hi {
+    background: var(--accent-light); border: 1px solid #b8dfc9;
+    border-radius: 10px; padding: 22px 26px; margin-top: 20px;
+  }
+  .hi h3 { color: var(--accent); }
+  .hi p { font-size: 0.9rem; }
+
+  /* Table */
+  .ctable { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 20px; }
+  .ctable th {
+    text-align: left; padding: 12px 14px; font-size: 0.72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    border-bottom: 2px solid var(--border);
+  }
+  .ctable td { padding: 11px 14px; border-bottom: 1px solid #eee; }
+  .ctable tr:last-child td { border-bottom: none; }
+  .ctable .hl { background: var(--accent-light); font-weight: 500; }
+  .ctable th.hl { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
+  .y { color: #27ae60; font-weight: 700; }
+  .n { color: #c0392b; font-weight: 700; }
+
+  /* Two col */
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 24px; }
+
+  /* Formula */
+  .fm {
+    background: #f7f6f3; border: 1px solid var(--border); border-radius: 8px;
+    padding: 18px 24px; margin: 14px 0; text-align: center;
+    font-family: Georgia, serif; font-size: 1rem;
+  }
+  .fm small { font-family: 'Inter', sans-serif; font-size: 0.7rem; color: var(--muted); display: block; margin-top: 6px; }
+
+  /* Gap visual */
+  .gap { display: flex; gap: 0; margin: 28px 0; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 16px rgba(0,0,0,0.05); }
+  .gap-side { flex: 1; padding: 28px 24px; }
+  .gap-l { background: #f0f4f8; }
+  .gap-r { background: #fef9f3; }
+  .gap-c {
+    width: 60px; background: linear-gradient(135deg, #e74c3c18, #e74c3c08);
+    display: flex; align-items: center; justify-content: center;
+    border-left: 2px dashed #e74c3c44; border-right: 2px dashed #e74c3c44;
+  }
+  .gap-c span { font-size: 0.65rem; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: 0.1em; writing-mode: vertical-rl; }
+  .gap-side h3 { font-size: 0.9rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid; }
+  .gap-l h3 { border-color: #3498db; color: #2471a3; }
+  .gap-r h3 { border-color: var(--accent2); color: var(--accent2); }
+  .gi { font-size: 0.83rem; margin-bottom: 8px; padding-left: 12px; position: relative; }
+  .gi::before { content: '\2022'; position: absolute; left: 0; color: var(--muted); }
+
+  /* Loop */
+  .loop { display: flex; justify-content: center; margin: 24px 0; }
+  .loop-box { position: relative; width: 520px; height: 280px; }
+  .loop-item {
+    position: absolute; background: var(--card-bg); border: 2px solid; border-radius: 10px;
+    padding: 14px 16px; text-align: center; width: 175px;
+  }
+  .loop-item h4 { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+  .loop-item p { font-size: 0.72rem; color: var(--muted); line-height: 1.3; }
+  .lt { top: 0; left: 172px; border-color: #2980b9; } .lt h4 { color: #2980b9; }
+  .lr { top: 105px; right: 0; border-color: #27ae60; } .lr h4 { color: #27ae60; }
+  .lb { bottom: 0; left: 172px; border-color: var(--accent2); } .lb h4 { color: var(--accent2); }
+  .ll { top: 105px; left: 0; border-color: #8e44ad; } .ll h4 { color: #8e44ad; }
+  .lc {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    background: var(--accent-light); border: 2px solid var(--accent); border-radius: 50%;
+    width: 88px; height: 88px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700; color: var(--accent); line-height: 1.2; text-align: center;
+  }
+  .la { position: absolute; font-size: 0.65rem; font-weight: 600; color: #bbb; }
+  .la1 { top: 52px; right: 42px; } .la2 { bottom: 48px; right: 58px; }
+  .la3 { bottom: 52px; left: 42px; } .la4 { top: 48px; left: 58px; }
+
+  /* Divider */
+  .div-slide { background: var(--dark-bg); color: #fff; text-align: center; }
+  .div-slide .sub { color: #8090a0; margin: 0 auto; text-align: center; }
+  .div-num { font-size: 4.5rem; font-weight: 800; color: #4ecb8d; opacity: 0.6; line-height: 1; margin-bottom: 12px; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 16px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .b-g { background: #d5f5e3; color: #1a7a42; }
+  .b-o { background: #fdebd0; color: #a0522d; }
+  .b-b { background: #d6eaf8; color: #21618c; }
+
+  @media (max-width: 900px) {
+    .slide { padding: 36px 24px; }
+    h1 { font-size: 2.4rem; }
+    h2 { font-size: 1.7rem; }
+    .grid2, .grid3, .col2 { grid-template-columns: 1fr; }
+    .gap { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1: COVER -->
+<section class="slide cover">
+  <div class="narrow">
+    <p class="label">Ein finanzielles Blueprint f&uuml;r Verantwortungseigentum</p>
+    <h1>Dynamic Debt</h1>
+    <p class="sub">
+      Selbstkorrigierende Verbindlichkeiten, gecappte Renditen<br>
+      und Arbeit als echtes Investment &mdash; in einem Instrument.
+    </p>
+    <div class="cover-meta">
+      <strong>Purpose Foundation</strong> &nbsp;&middot;&nbsp; Stefan Soffner &nbsp;&middot;&nbsp; M&auml;rz 2026
+    </div>
+  </div>
+  <span class="page" style="color:#556;">1 / 7</span>
+</section>
+
+<!-- SLIDE 2: DAS PROBLEM -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Das Problem</p>
+    <h2>VE hat eine Finanzierungsl&uuml;cke</h2>
+
+    <div class="gap">
+      <div class="gap-side gap-l">
+        <h3>Konventionelles Startup-Financing</h3>
+        <div class="gi">Unbegrenzter Equity-Upside (10x+ erwartet)</div>
+        <div class="gi">Kontrolle &uuml;ber Board, Liquidation Preferences</div>
+        <div class="gi">Exit-Zwang (IPO / Acquisition)</div>
+        <div class="gi">Fixe Schulden &mdash; egal wie es der Firma geht</div>
+        <div class="gi">Arbeit = Kosten, kein Investment</div>
+      </div>
+      <div class="gap-c"><span>L&Uuml;CKE</span></div>
+      <div class="gap-side gap-r">
+        <h3>Verantwortungseigentum</h3>
+        <div class="gi">Kein Equity-Verkauf (Verm&ouml;gensbindung)</div>
+        <div class="gi">Selbstverwaltung, keine externe Kontrolle</div>
+        <div class="gi">Kein Exit n&ouml;tig oder gew&uuml;nscht</div>
+        <div class="gi">Risikoad&auml;quate, aber gedeckelte Renditen</div>
+        <div class="gi">Purpose &gt; Gewinnentnahme</div>
+      </div>
+    </div>
+
+    <div class="hi">
+      <h3>Die Kernspannung</h3>
+      <p>
+        Bestehende VE-Instrumente (Revenue Share, Demand Dividends) sind einfach, bieten aber kein
+        <strong>Risiko-Rendite-Profil auf Startup-Niveau</strong>. Kapitalinvestoren haben keinen Grund,
+        auf Equity zu verzichten. Dynamic Debt schlie&szlig;t diese L&uuml;cke.
+      </p>
+    </div>
+  </div>
+  <span class="page">2 / 7</span>
+</section>
+
+<!-- SLIDE 3: DAS PRINZIP -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Das Prinzip</p>
+    <h2>Was ist Dynamic Debt?</h2>
+    <p class="sub">Verbindlichkeiten, die mit dem Unternehmen atmen.</p>
+
+    <div class="col2" style="margin-top:28px;">
+      <div>
+        <div class="card card-dark" style="margin-bottom:16px;">
+          <h3>Klassische Schuld</h3>
+          <p>Feste Verbindlichkeit. Firma schuldet X, egal wie es l&auml;uft. Wert sinkt unter X &rarr; Insolvenz.</p>
+          <div class="fm" style="background:#2a3444; border-color:#3a4454; color:#aaa;">
+            Schuld<sub>t</sub> = Kapital + fixer Zins
+          </div>
+        </div>
+        <div class="card card-g">
+          <h3 style="color:var(--accent);">Dynamic Debt</h3>
+          <p>Verbindlichkeit = f(Unternehmensperformance). W&auml;chst im Aufschwung, schrumpft in der Krise. Kein Insolvenzrisiko durch Investorenschulden.</p>
+          <div class="fm">
+            Schuld<sub>t</sub> = Schuld<sub>t-1</sub> + Zins(Perf<sub>t</sub>)
+            <small>Perf &gt; 0 &rarr; Schuld steigt &nbsp;|&nbsp; Perf &lt; 0 &rarr; Schuld sinkt</small>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:14px;">Der selbstkorrigierende Kreislauf</h3>
+        <div class="loop">
+          <div class="loop-box">
+            <div class="loop-item lt"><h4>Firmenperformance</h4><p>Net EV steigt oder f&auml;llt</p></div>
+            <div class="loop-item lr"><h4>Performance-Faktor</h4><p>Misst Ver&auml;nderung seit Einstieg</p></div>
+            <div class="loop-item lb"><h4>Zins &plusmn;</h4><p>Positiv &rarr; Schuld w&auml;chst<br>Negativ &rarr; Schuld sinkt</p></div>
+            <div class="loop-item ll"><h4>Net EV passt sich an</h4><p>H&ouml;here Schulden &rarr; niedrigerer Net EV</p></div>
+            <div class="lc">Selbst-<br>korrektur</div>
+            <span class="la la1">&darr;</span>
+            <span class="la la2">&larr;</span>
+            <span class="la la3">&uarr;</span>
+            <span class="la la4">&rarr;</span>
+          </div>
+        </div>
+        <div class="hi" style="margin-top:12px;">
+          <h3>Warum das alles &auml;ndert</h3>
+          <p>
+            <strong>Keine Insolvenz durch Investorenverbindlichkeiten.</strong>
+            Schulden passen sich automatisch an. Keine Nachverhandlung,
+            keine Umstrukturierung, keine Anw&auml;lte.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="page">3 / 7</span>
+</section>
+
+<!-- SLIDE 4: SO FUNKTIONIERT'S -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Mechanik</p>
+    <h2>Vier Bausteine</h2>
+
+    <div class="grid2">
+      <div class="card card-g">
+        <div class="num">01</div>
+        <h3>Substanzwert-Bewertung</h3>
+        <p>
+          Gross EV = Basiswert + Kapital + Arbeit (WSR) + kumulierter OCF.<br>
+          Keine Multiplikatoren. Verluste mindern den Wert 1:1.
+        </p>
+      </div>
+      <div class="card card-g">
+        <div class="num">02</div>
+        <h3>Einheitliche Konditionen</h3>
+        <p>
+          Kapital- und Arbeitsinvestoren bekommen identische Bedingungen.
+          Differenzierung nur &uuml;ber den <strong>Einstiegszeitpunkt</strong>:
+          fr&uuml;her rein = niedrigere Bewertung = mehr Hebel.
+        </p>
+      </div>
+      <div class="card card-o">
+        <div class="num" style="color:var(--accent2);">03</div>
+        <h3>Performance-Zins</h3>
+        <p>
+          Drei Komponenten: Basiszins (garantiert), Performance-Beteiligung (proportional zum Wachstum),
+          Waiver-Bonus (Aufschlag f&uuml;r Verzicht auf Garantiezins).
+          <strong>Verlustbeteiligung inklusive.</strong>
+        </p>
+      </div>
+      <div class="card card-o">
+        <div class="num" style="color:var(--accent2);">04</div>
+        <h3>Gedeckelte Rendite</h3>
+        <p>
+          Max. R&uuml;ckfluss = Investment &times; 1/&beta;.
+          Bei &beta;=0.2 ist das ein <strong>5x Cap</strong>.
+          Danach: Investor raus, Firma frei.
+          Restwert bleibt beim Purpose.
+        </p>
+      </div>
+    </div>
+
+    <div class="fm" style="margin-top:20px;">
+      <small style="margin-bottom:6px; display:block;">Bilanzidentit&auml;t</small>
+      <strong>Gross EV</strong> (Basiswert + Kapital + WSR + &Sigma;HOCF)
+      &nbsp;&minus;&nbsp; <strong>Verbindlichkeiten</strong> (alle Investorenanspr&uuml;che)
+      &nbsp;=&nbsp; <strong style="color:var(--accent);">Net EV</strong> (geh&ouml;rt dem Purpose)
+      <small>Entspricht strukturell: Assets &minus; Liabilities = Equity</small>
+    </div>
+  </div>
+  <span class="page">4 / 7</span>
+</section>
+
+<!-- SLIDE 5: ARBEIT ALS INVESTMENT -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Innovation</p>
+    <h2>Arbeit als Investment: WSR</h2>
+    <p class="sub">
+      Fr&uuml;hphasen-Startups k&ouml;nnen keine Geh&auml;lter zahlen. WSR erfasst die realen Kosten der Arbeit &mdash;
+      denn Arbeit ist nicht umsonst.
+    </p>
+
+    <div class="col2" style="margin-top:24px;">
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>Das geschlossene System</h3>
+          <p style="margin-bottom:10px;">OCF und WSR sind kommunizierende R&ouml;hren:</p>
+          <table style="width:100%; font-size:0.85rem;">
+            <tr style="border-bottom:1px solid #eee;">
+              <td style="padding:8px 0; font-weight:600;">Gehalt wird gezahlt</td>
+              <td style="padding:8px 0; color:var(--muted);">&rarr; HOCF niedriger, WSR = 0</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 0; font-weight:600;">WSR statt Gehalt</td>
+              <td style="padding:8px 0; color:var(--muted);">&rarr; HOCF h&ouml;her, WSR wird verbucht</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card card-g">
+          <h3>Einstiegshebel belohnt Risiko</h3>
+          <p>
+            Mitarbeiter:in in Jahr 1 steigt bei negativem Net EV ein &rarr; maximaler Performance-Hebel.
+            Der Vorteil kommt rein &uuml;ber den <strong>Z&auml;hler</strong> des Performance-Faktors:
+            mehr zur&uuml;ckgelegte Strecke ab einem tieferen Startpunkt.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div class="card card-dark" style="margin-bottom:14px;">
+          <h3>Fr&uuml;hphase &mdash; kein Umsatz</h3>
+          <p>Kein Geld f&uuml;r Geh&auml;lter. Mitarbeiter:innen erhalten WSR f&uuml;r ihren vollen Marktwert-Beitrag.</p>
+        </div>
+        <div class="card card-dark" style="margin-bottom:14px;">
+          <h3>Wachstumsphase &mdash; Teilumsatz</h3>
+          <p>Mix aus Gehalt + WSR f&uuml;r die Differenz. WSR-Anteil sinkt, je mehr die Firma verdient.</p>
+        </div>
+        <div class="card card-dark">
+          <h3>Reifephase &mdash; voller Umsatz</h3>
+          <p>Volles Marktgehalt. WSR = 0. Bestehende WSR-Anspr&uuml;che laufen weiter bis zur Auszahlung.</p>
+        </div>
+
+        <div class="hi" style="margin-top:14px; background:var(--accent2-light); border-color:#e8cdb5;">
+          <h3 style="color:var(--accent2);">Warum das f&uuml;r VE entscheidend ist</h3>
+          <p>
+            Bestehende VE-Finanzierung adressiert nur <strong>Kapitalinvestoren</strong>.
+            WSR l&ouml;st das Anreizproblem f&uuml;r Gr&uuml;nder:innen und fr&uuml;he Mitarbeiter:innen &mdash;
+            ohne Equity.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="page">5 / 7</span>
+</section>
+
+<!-- SLIDE 6: VERGLEICH + POSITIONIERUNG -->
+<section class="slide">
+  <div class="narrow">
+    <p class="label">Einordnung</p>
+    <h2>Dynamic Debt im Vergleich</h2>
+
+    <table class="ctable">
+      <thead>
+        <tr>
+          <th style="width:24%;">Eigenschaft</th>
+          <th>Revenue-Based Financing</th>
+          <th>Demand Dividend</th>
+          <th>Genussrecht (Standard)</th>
+          <th class="hl">Dynamic Debt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:600;">Performance-Beteiligung</td>
+          <td><span class="n">&times;</span> Nur Umsatz</td>
+          <td><span class="n">&times;</span> Nur Cashflow-%</td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span> Manchmal</td>
+          <td class="hl"><span class="y">&checkmark;</span> Net-EV-basiert</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Verlustbeteiligung</td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span></td>
+          <td class="hl"><span class="y">&checkmark;</span> Schuld schrumpft</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Einstiegshebel</td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td class="hl"><span class="y">&checkmark;</span> Fr&uuml;her = mehr Upside</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Arbeit + Kapital vereint</td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td class="hl"><span class="y">&checkmark;</span> Identisches Instrument</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Insolvenzschutz</td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span></td>
+          <td><span style="color:#f39c12;font-weight:700;">~</span></td>
+          <td><span class="n">&times;</span></td>
+          <td class="hl"><span class="y">&checkmark;</span> Selbstkorrektur</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Typischer Cap</td>
+          <td>1,2&ndash;1,5x</td>
+          <td>~2x</td>
+          <td>variabel</td>
+          <td class="hl"><strong>3&ndash;5x</strong> (Startup-kompetitiv)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;">Simulationsgest&uuml;tzt</td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td><span class="n">&times;</span></td>
+          <td class="hl"><span class="y">&checkmark;</span> Python-Modell</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="hi">
+      <h3>Positionierung in einem Satz</h3>
+      <p>
+        Dynamic Debt bietet <strong>Equity-&auml;hnliche Rendite-Risiko-&Ouml;konomie</strong>
+        (Performance-Beteiligung, Verlustbeteiligung, 3&ndash;5x Rendite) in einem
+        <strong>Genussrecht-Rahmen</strong> (keine Eigentumsabgabe, feste Laufzeit, gedeckelte Entnahme) &mdash;
+        das erste Instrument, das <strong>mit VC konkurrieren kann und gleichzeitig
+        mit Verm&ouml;gensbindung kompatibel ist</strong>.
+      </p>
+    </div>
+  </div>
+  <span class="page">6 / 7</span>
+</section>
+
+<!-- SLIDE 7: CLOSING + N&Auml;CHSTE SCHRITTE -->
+<section class="slide div-slide">
+  <div class="narrow" style="text-align:left;">
+    <p class="label" style="color:#4ecb8d;">Der Vorschlag</p>
+    <h2 style="font-size:2.4rem; color:#fff; max-width:800px;">
+      Dynamic Debt liefert die Finanz-Mechanik.<br>
+      Purpose liefert die Governance.<br>
+      <span style="color:#4ecb8d;">Zusammen: ein vollst&auml;ndiges System.</span>
+    </h2>
+
+    <p class="sub" style="margin-top:24px; margin-bottom:36px;">
+      Dynamic Debt ersetzt nicht das Purpose-Toolkit &mdash; es erg&auml;nzt es um ein
+      standardisiertes, simulationsgest&uuml;tztes Finanzinstrument, das VE-Investments
+      erstmals auf Startup-Niveau konkurrenzf&auml;hig macht.
+    </p>
+
+    <div class="grid2" style="max-width:800px;">
+      <div>
+        <h3 style="color:#4ecb8d; margin-bottom:14px;">Was heute existiert</h3>
+        <div style="font-size:0.88rem; color:#aabbcc; line-height:2;">
+          <span class="y">&checkmark;</span>&nbsp; Vollst&auml;ndige Simulations-Engine (Python)<br>
+          <span class="y">&checkmark;</span>&nbsp; Excel-konfigurierbare Szenarien<br>
+          <span class="y">&checkmark;</span>&nbsp; Multi-Investor-Lifecycle<br>
+          <span class="y">&checkmark;</span>&nbsp; 5 Publikations-Visualisierungen<br>
+          <span class="y">&checkmark;</span>&nbsp; Formale mathematische Dokumentation<br>
+          <span class="y">&checkmark;</span>&nbsp; Getestete Fairness-Mechanik
+        </div>
+      </div>
+      <div>
+        <h3 style="color:#4ecb8d; margin-bottom:14px;">N&auml;chste Schritte zum Blueprint</h3>
+        <div style="font-size:0.88rem; color:#aabbcc; line-height:1.6;">
+          <div style="margin-bottom:12px;"><span class="b-o badge">Legal</span>&nbsp; Muster-Genussrechtsvertrag (&sect;8(3) KStG-konform)</div>
+          <div style="margin-bottom:12px;"><span class="b-b badge">Modell</span>&nbsp; Multi-Szenario-Analyse, IRR/MOIC-Output</div>
+          <div style="margin-bottom:12px;"><span class="b-g badge">Governance</span>&nbsp; Integration mit Veto-Share-Rahmenwerk</div>
+          <div><span class="b-o badge">Pilot</span>&nbsp; Test mit 1&ndash;2 VE-Unternehmen aus dem Purpose-Portfolio</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:56px; color:#556677; font-size:0.85rem;">
+      Stefan Soffner &nbsp;&middot;&nbsp; M&auml;rz 2026
+    </div>
+  </div>
+  <span class="page" style="color:#445;">7 / 7</span>
+</section>
+
+</body>
+</html>
